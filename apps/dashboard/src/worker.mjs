@@ -1,3 +1,4 @@
+import {getDoc,ensurePDF,sendTestInvoice,createSandboxLabel,pdfBytes} from './test-documents.mjs';
 const SID='__Host-ibiza-session', INV='__Host-ibiza-invite';
 const publicFiles=new Set(['/login.js','/login.css','/ibiza.webp']);
 const loginPages=new Set(['/login','/activate','/first-time','/help','/mfa/setup','/mfa/verify']);
@@ -65,7 +66,25 @@ async function dbRoute(req,e,p){
  const data=await dbCall(e,s,path,method,body);if(method==='PATCH'&&(!Array.isArray(data)||data.length!==1))fail(404,'Record niet gevonden.');return response({saved:true,data},method==='PATCH'?200:201);
 }
 
-async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(p.startsWith('/api/db01/'))return dbRoute(req,e,p);if(req.method==='GET'||req.method==='HEAD'){
+// Document access is limited to the existing MFA+allowlist, never to the public shop.
+async function documentRoute(req,e,p){
+ if(e.APP_ORIGIN!=='https://dashboard.testboek.nl')fail(404,'Alleen testomgeving.');
+ if(!configured(e))fail(503,'Beheeromgeving niet ingericht.');const s=await userSession(e,cookie(req,SID));if(!s?.ready||claims(s.token).is_anonymous===true)fail(401,'Log in met wachtwoord en authenticator.');
+ const m=/^\/api\/documents\/([0-9a-f-]{36})(?:\/(invoice|label))?$/i.exec(p);if(!m)fail(404,'Niet gevonden.');const id=dbId(m[1]),kind=m[2];
+ const status=d=>({invoice_ready:!!d.invoice_pdf,mail_state:d.mail_state,label_state:d.label_state,barcode:d.barcode,physical_qty:d.payload.physical_qty});
+ if(req.method==='POST'){
+  if(!kind||req.headers.get('Origin')!==e.APP_ORIGIN||!req.headers.get('Content-Type')?.startsWith('application/json'))fail(403,'Ongeldige aanvraag.');
+  if(!((await e.AUTH_LIMIT.limit({key:'doc-'+s.email})).success))fail(429,'Te veel aanvragen.');
+  if((await req.text())!=='{}')fail(400,'Ongeldige invoer.');
+ }else if(req.method!=='GET')fail(405,'Niet toegestaan.');
+ let d;try{d=await getDoc(e,id)}catch{fail(503,'Documentregistratie of server-secret ontbreekt.');}if(!d)fail(404,'Geen bevestigde testbetaling gevonden.');
+ if(req.method==='POST'){
+  try{d=kind==='invoice'?await sendTestInvoice(e,d):await createSandboxLabel(e,d);return response(status(d));}catch(err){const messages={'postnl-config':'PostNL-sandbox nog niet geconfigureerd.','only-one-fictitious-paperback':'Gebruik één paperback en de voorgeschreven fictieve testklant.','label-review':'Labelstatus onzeker: controleer PostNL, niet opnieuw aanmaken.','label-busy':'Label wordt al aangemaakt.','mail-review':'Mailstatus onzeker: controleer Resend.','invalid-invoice-line':'Orderregel of btw wijkt af; factuur niet gegenereerd.','invoice-mismatch':'Betaalbedrag komt niet overeen.'};fail(409,messages[err.message]||'Document niet aangemaakt. Controleer configuratie en logboek.');}
+ }
+ if(!kind)return response(status(d));const b=kind==='invoice'?d.invoice_pdf:d.label_state==='ready'?d.label_pdf:null;if(!b)fail(404,'Document nog niet gegenereerd.');
+ return new Response(pdfBytes(b),{headers:{...common,'Content-Type':'application/pdf','Content-Disposition':`inline; filename="${kind==='invoice'?'PROEFFACTUUR':'POSTNL-SANDBOX'}-${id}.pdf"`}});
+}
+async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(p.startsWith('/api/documents/'))return documentRoute(req,e,p);if(p.startsWith('/api/db01/'))return dbRoute(req,e,p);if(req.method==='GET'||req.method==='HEAD'){
  if(publicFiles.has(p))return asset(req,e,p);
  if(loginPages.has(p))return asset(req,e,'/login.html');
  if(p==='/auth/state'){if(!configured(e))return response({state:'unconfigured'});const s=await userSession(e,cookie(req,SID));if(s)return response({state:state(s),...(s.ready?{email:s.email}:{})});const inv=await userSession(e,cookie(req,INV));return response({state:inv&&!inv.verified.length?'password':'login'})}

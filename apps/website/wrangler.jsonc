@@ -14,7 +14,8 @@
   },
   "vars": {
     "SHOP_ORIGIN": "https://testboek.nl",
-    "SHOP_TEST_MODE": "true"
+    "SHOP_TEST_MODE": "true",
+    "DOCS_TEST_ENABLED": "true"
   },
   "ratelimits": [
     {
