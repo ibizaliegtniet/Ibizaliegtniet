@@ -1,0 +1,17 @@
+# Supabase Auth – IBIZA-AUTH01
+
+Use only the separate project `ibizaliegtniet` in Frankfurt. Never configure a BESTEMD project.
+
+1. Run `supabase/AUTH01.sql` in the SQL Editor. Verify 2 active rows, `rls_active=true`, `anon_select=false`, `authenticated_select=true`, `authenticated_write=false`. This script only sets dashboard access; it does not create Auth users or send email.
+2. In Authentication, disable public sign-ups and anonymous sign-in. Keep email/password and TOTP enrollment/verification enabled. Configure a minimum password length of 12. Do not enable phone or third-party providers for this dashboard. Keep token lifetime <= 3600 seconds.
+3. URL Configuration: Site URL `https://dashboard.testboek.nl`; allow only the required exact dashboard URL(s), including `https://dashboard.testboek.nl/activate`. Do not add broad wildcards or production domain yet.
+4. Configure custom SMTP using the verified Resend domain. Suggested sender `account@testboek.nl`, name `Ibiza liegt niet`. Host `smtp.resend.com`, port 587 (STARTTLS), user `resend`, password = a dedicated Resend sending API key scoped to testboek.nl. Input it directly in Supabase; do not put it in GitHub or chat. Disable link tracking for authentication messages, if enabled. Confirm Resend DNS and delivery before inviting.
+5. Edit Authentication → Email Templates → Invite user. Copy the contents of `invite-template.html` from this folder. This uses a TokenHash in the URL fragment (kept out of HTTP request URLs) and requires clicking the activation button on the app before the token is consumed. The link starts password setup, then the user logs in normally and enrolls TOTP. Invite links are single-use and expire according to Auth settings.
+6. In Authentication → Users, invite `randy@mijnbestemd.nl` and `hello@destination-known.eu` **only after the Worker has been deployed on the custom domain and the login page responds**. Do not use sign-up. If an account already exists, inspect it rather than deleting it or sending duplicate invitations.
+7. Complete the activation in each inbox, set password, login, scan the QR code in an authenticator app and enter the six-digit code. Log out and log in again to test the second factor. Verify no dashboard is accessible directly without AAL2. Test an unapproved address. No credentials or codes should be shared in chat.
+
+## Recovery limitation
+This release does not provide self-service recovery codes, password reset mails or automatic MFA reset. An authorized project owner must verify the user's identity and perform controlled account recovery in Supabase. Never remove verified MFA factors to bypass the second factor. If users have existing MFA factors this application requires a verified TOTP factor; other factors are not accepted as a substitute.
+
+## Session behavior
+Tokens are kept in Secure HttpOnly same-site cookies; no refresh token is stored. The maximum session is one hour (or less if the configured token lifetime is shorter). A new login and MFA are required after expiration. Logout clears local cookies and requests Supabase logout. An already issued access token may remain valid until its expiry; the allowlist is checked live on every dashboard request and can revoke access immediately. All business modules remain demonstration data. Any future database or API must enforce server-side authorization and RLS with AAL2 itself, not just rely on this dashboard gate.
