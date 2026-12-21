@@ -38,7 +38,34 @@ function normalizeTotpQr(value){
 }
 function uuid(x){return typeof x==='string'&&/^[a-f0-9-]{36}$/i.test(x)}
 async function asset(req,e,path){const a=await e.ASSETS.fetch(new Request(new URL(path,req.url),{method:req.method}));const h=new Headers(a.headers);for(const [k,v] of Object.entries(common))h.set(k,v);return new Response(a.body,{status:a.status,headers:h})}
-async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(req.method==='GET'||req.method==='HEAD'){
+// DB01: fixed routes only, current authenticated user JWT (never service role).
+async function dbCall(e,s,path,method='GET',body){
+ const h={apikey:e.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+s.token,Accept:'application/json','Content-Type':'application/json',Prefer:'return=representation'};
+ let r;try{r=await fetch(e.SUPABASE_URL+'/rest/v1/'+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(15000)})}catch{fail(503,'Database tijdelijk niet bereikbaar. Probeer opnieuw.')}
+ if(!r.ok){let code='';try{const d=await r.json();code=typeof d.code==='string'&&/^[A-Z0-9]{5}$/.test(d.code)?d.code:'';if(d.message==='stock_negative')fail(409,'Onvoldoende voorraad voor deze mutatie.');if(d.message==='stock_physical_only')fail(400,'Alleen fysieke producten hebben voorraad.');if(d.message==='product_kind_locked')fail(409,'Producttype kan na een mutatie of bestelling niet worden gewijzigd.')}catch(err){if(err instanceof Failure)throw err}
+ console.warn(JSON.stringify({event:'IBIZA_DB01',status:r.status,code}));if(code==='23505')fail(409,'Deze SKU of dit e-mailadres bestaat al.');if(r.status===401||r.status===403)fail(403,'Geen toegang tot deze databasebewerking.');if(r.status===404||code==='PGRST202'||code==='PGRST205')fail(503,'DB01 is nog niet ingericht of de Data API is niet beschikbaar.');if(r.status===400||r.status===409)fail(400,'Gegevens niet opgeslagen. Controleer de invoer.');fail(503,'Database tijdelijk niet bereikbaar.');}
+ if(r.status===204)return null;try{return await r.json()}catch{fail(503,'Ongeldig databaseantwoord.')}
+}
+const dbText=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)fail(400,'Controleer de tekstvelden.');return v.trim()};
+const dbInt=(v,min,max)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail(400,'Controleer de getallen.');return v};
+const dbId=v=>{if(typeof v!=='string'||!/^\p{ASCII}{36}$/u.test(v)||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)))fail(400,'Ongeldige selectie.');return v};
+async function dbRoute(req,e,p){
+ if(!configured(e))fail(503,'De beheeromgeving wordt nog ingericht.');const s=await userSession(e,cookie(req,SID));if(!s?.ready)fail(401,'Log in met wachtwoord en authenticator.');
+ if(req.method==='GET'&&p==='/api/db01/snapshot'){const days=new URL(req.url).searchParams.get('days')||'30';if(!['0','7','30'].includes(days))fail(400,'Ongeldige periode.');const data=await dbCall(e,s,'rpc/ibiza_db01_snapshot','POST',{p_days:Number(days)});if(!data||typeof data.summary!=='object'||!Array.isArray(data.orders))fail(503,'Ongeldig databaseantwoord.');return response(data)}
+ if(req.method!=='POST'||!['/api/db01/products','/api/db01/customers','/api/db01/stock','/api/db01/drafts','/api/db01/costs'].includes(p))return response({error:'Niet gevonden.'},404);
+ if(req.headers.get('Origin')!==e.APP_ORIGIN||!req.headers.get('Content-Type')?.startsWith('application/json'))fail(403,'Ongeldige aanvraag.');
+ const raw=await req.text();if(raw.length>8192)fail(400,'Aanvraag te groot.');let b;try{b=JSON.parse(raw)}catch{fail(400,'Ongeldige invoer.')}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Ongeldige invoer.');
+ let path,body,method='POST';
+ if(p.endsWith('/products')){path='ibiza_products';const sku=dbText(b.sku,40).toUpperCase();if(!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(sku)||!['physical','digital'].includes(b.kind)||typeof b.active!=='boolean')fail(400,'Controleer SKU, type en status.');body={sku,name:dbText(b.name,200),kind:b.kind,price_cents:dbInt(b.price_cents,0,10000000),cost_cents:b.cost_cents===null?null:dbInt(b.cost_cents,0,10000000),vat_bps:dbInt(b.vat_bps,0,10000),active:b.active};}
+ if(p.endsWith('/customers')){path='ibiza_customers';const email=dbText(b.email,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail(400,'Ongeldig e-mailadres.');body={name:dbText(b.name,200),email};}
+ if(p.endsWith('/stock')){path='ibiza_stock_moves';const delta=dbInt(b.delta,-100000,100000);if(!delta)fail(400,'Mutatie mag niet nul zijn.');body={product_id:dbId(b.product_id),delta,reason:dbText(b.reason,300)};}
+ if(p.endsWith('/drafts')){path='rpc/ibiza_db01_create_draft';body={p_customer:dbId(b.customer_id),p_product:dbId(b.product_id),p_quantity:dbInt(b.quantity,1,1000)};}
+ if(p.endsWith('/costs')){path='ibiza_costs';if(!['shipping','packaging','payment','marketing','other'].includes(b.category)||typeof b.incurred_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.incurred_on))fail(400,'Controleer datum en categorie.');body={description:dbText(b.description,300),category:b.category,incurred_on:b.incurred_on,net_cents:dbInt(b.net_cents,1,100000000)};}
+ if(b.id!=null){if(!['ibiza_products','ibiza_customers'].includes(path))fail(400,'Deze registratie is niet wijzigbaar.');path+='?id=eq.'+dbId(b.id);method='PATCH';}
+ const data=await dbCall(e,s,path,method,body);if(method==='PATCH'&&(!Array.isArray(data)||data.length!==1))fail(404,'Record niet gevonden.');return response({saved:true,data},method==='PATCH'?200:201);
+}
+
+async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(p.startsWith('/api/db01/'))return dbRoute(req,e,p);if(req.method==='GET'||req.method==='HEAD'){
  if(publicFiles.has(p))return asset(req,e,p);
  if(loginPages.has(p))return asset(req,e,'/login.html');
  if(p==='/auth/state'){if(!configured(e))return response({state:'unconfigured'});const s=await userSession(e,cookie(req,SID));if(s)return response({state:state(s),...(s.ready?{email:s.email}:{})});const inv=await userSession(e,cookie(req,INV));return response({state:inv&&!inv.verified.length?'password':'login'})}
