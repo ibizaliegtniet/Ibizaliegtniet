@@ -1,0 +1,10 @@
+BEGIN;
+DO $$ BEGIN IF to_regclass('public.ibiza_test_documents') IS NULL OR to_regclass('public.ibiza_test_payments') IS NULL OR to_regclass('public.ibiza_dashboard_access') IS NULL THEN RAISE EXCEPTION 'Verkeerd project of voorgaande migratie ontbreekt'; END IF; END $$;
+ALTER TABLE public.ibiza_test_documents ADD COLUMN IF NOT EXISTS myparcel_shipment_id bigint CHECK (myparcel_shipment_id > 0 AND myparcel_shipment_id <= 9007199254740991);
+CREATE UNIQUE INDEX IF NOT EXISTS ibiza_test_documents_myparcel_shipment_id_uq ON public.ibiza_test_documents(myparcel_shipment_id) WHERE myparcel_shipment_id IS NOT NULL;
+ALTER TABLE public.ibiza_test_documents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ibiza_test_documents FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.ibiza_test_documents TO service_role;
+NOTIFY pgrst, 'reload schema';
+COMMIT;
+SELECT has_table_privilege('anon','public.ibiza_test_documents','SELECT') AS anon_read, has_table_privilege('authenticated','public.ibiza_test_documents','UPDATE') AS auth_write, has_table_privilege('service_role','public.ibiza_test_documents','UPDATE') AS server_write, EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='ibiza_test_documents_myparcel_shipment_id_uq') AS unique_id;
