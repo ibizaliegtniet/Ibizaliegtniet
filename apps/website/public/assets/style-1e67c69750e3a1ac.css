@@ -1,0 +1,49 @@
+@charset "utf-8";
+
+.elementor-292 .elementor-element.elementor-element-c1ac743 { --display: flex; --flex-direction: row; --container-widget-width: initial; --container-widget-height: 100%; --container-widget-flex-grow: 1; --container-widget-align-self: stretch; --flex-wrap-mobile: wrap; --gap: 50px 50px; --row-gap: 50px; --column-gap: 50px; --padding-top: 20px; --padding-bottom: 100px; --padding-left: 0px; --padding-right: 0px; }
+
+.elementor-292 .elementor-element.elementor-element-4890c80 { --display: flex; --flex-direction: column; --container-widget-width: 100%; --container-widget-height: initial; --container-widget-flex-grow: 0; --container-widget-align-self: initial; --flex-wrap-mobile: wrap; }
+
+.elementor-widget-image .widget-image-caption { color: var( --e-global-color-text ); font-family: var( --e-global-typography-text-font-family ), Sans-serif; font-size: var( --e-global-typography-text-font-size ); font-weight: var( --e-global-typography-text-font-weight ); }
+
+.elementor-292 .elementor-element.elementor-element-0846b5a { text-align: center; }
+
+.elementor-292 .elementor-element.elementor-element-0846b5a img { height: 200px; object-fit: contain; object-position: center center; }
+
+.elementor-widget-heading .elementor-heading-title { font-family: var( --e-global-typography-primary-font-family ), Sans-serif; font-weight: var( --e-global-typography-primary-font-weight ); letter-spacing: var( --e-global-typography-primary-letter-spacing ); color: var( --e-global-color-primary ); }
+
+.elementor-292 .elementor-element.elementor-element-e64ea5b { text-align: center; }
+
+.elementor-widget-text-editor { font-family: var( --e-global-typography-text-font-family ), Sans-serif; font-size: var( --e-global-typography-text-font-size ); font-weight: var( --e-global-typography-text-font-weight ); color: var( --e-global-color-text ); }
+
+.elementor-widget-text-editor.elementor-drop-cap-view-stacked .elementor-drop-cap { background-color: var( --e-global-color-primary ); }
+
+.elementor-widget-text-editor.elementor-drop-cap-view-framed .elementor-drop-cap, .elementor-widget-text-editor.elementor-drop-cap-view-default .elementor-drop-cap { color: var( --e-global-color-primary ); border-color: var( --e-global-color-primary ); }
+
+.elementor-292 .elementor-element.elementor-element-a8a0fe2 { text-align: center; }
+
+:root { --page-title-display: none; }
+
+@media (max-width: 1024px) {
+  .elementor-widget-image .widget-image-caption { font-size: var( --e-global-typography-text-font-size ); }
+  .elementor-widget-heading .elementor-heading-title { letter-spacing: var( --e-global-typography-primary-letter-spacing ); }
+  .elementor-widget-text-editor { font-size: var( --e-global-typography-text-font-size ); }
+}
+
+@media (min-width: 768px) {
+  .elementor-292 .elementor-element.elementor-element-c1ac743 { --content-width: 800px; }
+}
+
+@media (max-width: 767px) {
+  .elementor-292 .elementor-element.elementor-element-c1ac743 { --padding-top: 20px; --padding-bottom: 20px; --padding-left: 20px; --padding-right: 20px; }
+  .elementor-widget-image .widget-image-caption { font-size: var( --e-global-typography-text-font-size ); }
+  .elementor-292 .elementor-element.elementor-element-0846b5a img { width: 100px; }
+  .elementor-widget-heading .elementor-heading-title { letter-spacing: var( --e-global-typography-primary-letter-spacing ); }
+  .elementor-widget-text-editor { font-size: var( --e-global-typography-text-font-size ); }
+}
+
+.glsr-field label, .glsr-form label { text-transform: none !important; font-family: "Open Sans"; }
+
+.glsr-field[data-field="title"] { display: none !important; }
+
+.elementor-292 .elementor-element.elementor-element-1caa3cf button { border-width: medium; border-style: none; border-color: currentcolor; border-image: none; color: white; }

@@ -1,0 +1,50 @@
+@charset "utf-8";
+
+.elementor-40 .elementor-element.elementor-element-b6e9228 { --display: flex; --padding-top: 60px; --padding-bottom: 60px; --padding-left: 0px; --padding-right: 0px; }
+
+.elementor-40 .elementor-element.elementor-element-b6e9228:not(.elementor-motion-effects-element-type-background), .elementor-40 .elementor-element.elementor-element-b6e9228 > .elementor-motion-effects-container > .elementor-motion-effects-layer { background-color: var( --e-global-color-030578d ); }
+
+.elementor-widget-heading .elementor-heading-title { font-family: var( --e-global-typography-primary-font-family ), Sans-serif; font-weight: var( --e-global-typography-primary-font-weight ); letter-spacing: var( --e-global-typography-primary-letter-spacing ); color: var( --e-global-color-primary ); }
+
+.elementor-40 .elementor-element.elementor-element-39ab42c { text-align: center; }
+
+.elementor-40 .elementor-element.elementor-element-39ab42c .elementor-heading-title { color: var( --e-global-color-e344822 ); }
+
+.elementor-widget-text-editor { font-family: var( --e-global-typography-text-font-family ), Sans-serif; font-size: var( --e-global-typography-text-font-size ); font-weight: var( --e-global-typography-text-font-weight ); color: var( --e-global-color-text ); }
+
+.elementor-widget-text-editor.elementor-drop-cap-view-stacked .elementor-drop-cap { background-color: var( --e-global-color-primary ); }
+
+.elementor-widget-text-editor.elementor-drop-cap-view-framed .elementor-drop-cap, .elementor-widget-text-editor.elementor-drop-cap-view-default .elementor-drop-cap { color: var( --e-global-color-primary ); border-color: var( --e-global-color-primary ); }
+
+.elementor-40 .elementor-element.elementor-element-9e81ecc { text-align: center; font-family: var( --e-global-typography-81432b8-font-family ), Sans-serif; font-size: var( --e-global-typography-81432b8-font-size ); font-weight: var( --e-global-typography-81432b8-font-weight ); color: var( --e-global-color-e344822 ); }
+
+.elementor-40 .elementor-element.elementor-element-9e81ecc a { color: var( --e-global-color-accent ); }
+
+.elementor-40 .elementor-element.elementor-element-e3df867 { text-align: center; font-family: var( --e-global-typography-81432b8-font-family ), Sans-serif; font-size: var( --e-global-typography-81432b8-font-size ); font-weight: var( --e-global-typography-81432b8-font-weight ); color: var( --e-global-color-e344822 ); }
+
+.elementor-40 .elementor-element.elementor-element-e3df867 a { color: var( --e-global-color-accent ); }
+
+.elementor-40 .elementor-element.elementor-element-3735c72 { text-align: center; font-family: var( --e-global-typography-81432b8-font-family ), Sans-serif; font-size: var( --e-global-typography-81432b8-font-size ); font-weight: var( --e-global-typography-81432b8-font-weight ); }
+
+.elementor-40 .elementor-element.elementor-element-3735c72 a { color: var( --e-global-color-accent ); }
+
+.elementor-theme-builder-content-area { height: 400px; }
+
+.elementor-location-header::before, .elementor-location-footer::before { content: ""; display: table; clear: both; }
+
+@media (max-width: 1024px) {
+  .elementor-widget-heading .elementor-heading-title { letter-spacing: var( --e-global-typography-primary-letter-spacing ); }
+  .elementor-widget-text-editor { font-size: var( --e-global-typography-text-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-9e81ecc { font-size: var( --e-global-typography-81432b8-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-e3df867 { font-size: var( --e-global-typography-81432b8-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-3735c72 { font-size: var( --e-global-typography-81432b8-font-size ); }
+}
+
+@media (max-width: 767px) {
+  .elementor-40 .elementor-element.elementor-element-b6e9228 { --padding-top: 40px; --padding-bottom: 20px; --padding-left: 20px; --padding-right: 20px; }
+  .elementor-widget-heading .elementor-heading-title { letter-spacing: var( --e-global-typography-primary-letter-spacing ); }
+  .elementor-widget-text-editor { font-size: var( --e-global-typography-text-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-9e81ecc { font-size: var( --e-global-typography-81432b8-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-e3df867 { font-size: var( --e-global-typography-81432b8-font-size ); }
+  .elementor-40 .elementor-element.elementor-element-3735c72 { font-size: var( --e-global-typography-81432b8-font-size ); }
+}

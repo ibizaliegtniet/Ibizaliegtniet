@@ -1,0 +1,3 @@
+import {readFile,readdir,access} from 'node:fs/promises';import assert from 'node:assert/strict';
+for(const p of ['index.html','review/index.html','winkelwagen/index.html']){const s=await readFile(new URL('../public/'+p,import.meta.url),'utf8');assert.match(s,/noindex,nofollow,noarchive/);assert.doesNotMatch(s,/<(?:iframe|object|embed)\b/i);for(const m of s.matchAll(/\b(?:src|href)="([^\"]+)"/g)){const v=m[1];assert.ok(v.startsWith('/')||v.startsWith('#'),`External reference ${v}`);if(v.startsWith('/assets/'))await access(new URL('../public'+v,import.meta.url));}}
+console.log('IBIZA-WEB01 build OK: 3 lokale pagina’s, geen externe HTML-bronnen');
