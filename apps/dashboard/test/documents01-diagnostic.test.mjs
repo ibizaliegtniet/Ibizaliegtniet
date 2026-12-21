@@ -17,3 +17,5 @@ test('invalid JSON or non-array response distinguished',async()=>{upstream=()=>n
 test('missing document remains a 404, not secret failure',async()=>{upstream=()=>Response.json([]);const r=await req();assert.equal(r.status,404);assert.match((await r.json()).error,/^DOC-NO-ROW:/);});
 test('MFA remains mandatory',async()=>{const r=await req({},'aal1');assert.equal(r.status,401);assert.equal(calls,0);});
 test('valid status works, no payload disclosed',async()=>{const r=await req();assert.equal(r.status,200);assert.equal(calls,1);assert.equal('payload' in (await r.json()),false);});
+
+test('MFA status reports only MyParcel booleans without secret values',async()=>{const key='private-test-key-123';const r=await req({MYPARCEL_API_KEY:key,MYPARCEL_WEIGHT_GRAMS:'350 gram',MYPARCEL_TEST_LABEL_ENABLED:'true'});assert.equal(r.status,200);const d=await r.json();assert.deepEqual(d.myparcel_checks,{enabled:true,key_format:true,weight:false});assert.equal(d.myparcel_enabled,false);assert.ok(!JSON.stringify(d).includes(key));assert.equal(calls,1);});

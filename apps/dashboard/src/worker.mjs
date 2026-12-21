@@ -1,4 +1,4 @@
-import {getDoc,ensurePDF,sendTestInvoice,createMyparcelLabel,myparcelEnabled,previewLabel,pdfBytes} from './test-documents.mjs';
+import {getDoc,ensurePDF,sendTestInvoice,createMyparcelLabel,myparcelEnabled,myparcelChecks,previewLabel,pdfBytes} from './test-documents.mjs';
 const SID='__Host-ibiza-session', INV='__Host-ibiza-invite';
 const publicFiles=new Set(['/login.js','/login.css','/ibiza.webp']);
 const loginPages=new Set(['/login','/activate','/first-time','/help','/mfa/setup','/mfa/verify']);
@@ -71,7 +71,7 @@ async function documentRoute(req,e,p){
  if(e.APP_ORIGIN!=='https://dashboard.testboek.nl')fail(404,'Alleen testomgeving.');
  if(!configured(e))fail(503,'Beheeromgeving niet ingericht.');const s=await userSession(e,cookie(req,SID));if(!s?.ready||claims(s.token).is_anonymous===true)fail(401,'Log in met wachtwoord en authenticator.');
  const m=/^\/api\/documents\/([0-9a-f-]{36})(?:\/(invoice|label|preview))?$/i.exec(p);if(!m)fail(404,'Niet gevonden.');const id=dbId(m[1]),kind=m[2];
- const status=d=>({invoice_ready:!!d.invoice_pdf,mail_state:d.mail_state,label_state:d.label_state,barcode:d.barcode,physical_qty:d.payload.physical_qty,myparcel_enabled:myparcelEnabled(e)});
+ const status=d=>({invoice_ready:!!d.invoice_pdf,mail_state:d.mail_state,label_state:d.label_state,barcode:d.barcode,physical_qty:d.payload.physical_qty,myparcel_enabled:myparcelEnabled(e),myparcel_checks:myparcelChecks(e)});
  if(req.method==='POST'){
   if(!kind||req.headers.get('Origin')!==e.APP_ORIGIN||!req.headers.get('Content-Type')?.startsWith('application/json'))fail(403,'Ongeldige aanvraag.');
   if(!((await e.AUTH_LIMIT.limit({key:'doc-'+s.email})).success))fail(429,'Te veel aanvragen.');

@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {myparcelChecks,myparcelEnabled} from '../src/test-documents.mjs';import {readFileSync} from 'node:fs';
+const env={MYPARCEL_API_KEY:'fake-api-key123',MYPARCEL_TEST_LABEL_ENABLED:'true',MYPARCEL_WEIGHT_GRAMS:'350'};
+test('all config conditions pass, booleans only',()=>{assert.deepEqual(myparcelChecks(env),{enabled:true,key_format:true,weight:true});assert.equal(myparcelEnabled(env),true);assert.ok(!JSON.stringify(myparcelChecks(env)).includes(env.MYPARCEL_API_KEY));});
+test('disabled flag detected independently',()=>{for(const v of [undefined,'false','True','true ']){const e={...env,MYPARCEL_TEST_LABEL_ENABLED:v};assert.deepEqual(myparcelChecks(e),{enabled:false,key_format:true,weight:true});assert.equal(myparcelEnabled(e),false);}});
+test('weight error detected independently',()=>{for(const v of [undefined,'350 gram','0','2001','1.5'])assert.deepEqual(myparcelChecks({...env,MYPARCEL_WEIGHT_GRAMS:v}),{enabled:true,key_format:true,weight:false});});
+test('key format error detected independently',()=>{for(const v of [undefined,'short','key with spaces'])assert.deepEqual(myparcelChecks({...env,MYPARCEL_API_KEY:v}),{enabled:true,key_format:false,weight:true});});
+test('dashboard exposes blocker text without removing state gate',()=>{const s=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');assert.ok(s.includes("b.disabled=d.label_state!=='new'||!d.myparcel_enabled"));assert.ok(s.includes('MYPARCEL_WEIGHT_GRAMS moet'));assert.ok(s.includes('niet opnieuw aanmaken'));});
