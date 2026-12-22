@@ -13,7 +13,7 @@ BEGIN
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_request_id::text,21002));
  SELECT * INTO existing FROM public.ibiza_orders WHERE shop_request_id=p_request_id;
  IF FOUND THEN
-   IF NOT existing.is_test OR existing.channel<>'webshop' OR existing.shop_request_hash IS DISTINCT FROM v_hash OR existing.status<>'draft' OR existing.shipping_cents<>(CASE WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(p_lines) l WHERE l->>'sku'='IBIZA-PAPERBACK') THEN 495 ELSE 0 END) THEN RAISE EXCEPTION 'shop_request_conflict'; END IF;
+   IF NOT existing.is_test OR existing.channel<>'webshop' OR existing.shop_request_hash IS DISTINCT FROM v_hash OR existing.status<>'draft' OR existing.shipping_cents<>(CASE WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(p_lines) AS item(line_data) WHERE item.line_data->>'sku'='IBIZA-PAPERBACK') THEN 495 ELSE 0 END) THEN RAISE EXCEPTION 'shop_request_conflict'; END IF;
    SELECT coalesce(sum(gross_cents),0) INTO total FROM public.ibiza_order_lines WHERE order_id=existing.id;
    RETURN jsonb_build_object('order_no',existing.order_no,'gross_cents',total+existing.shipping_cents,'shipping_cents',existing.shipping_cents,'is_test',true);
  END IF;
