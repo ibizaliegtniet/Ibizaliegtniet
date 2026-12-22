@@ -22,8 +22,8 @@ BEGIN
  PERFORM public.ibiza_comm01_finish(c,sid,NULL);IF (public.ibiza_comm01_claim()->>'claimed')<>'false' THEN RAISE EXCEPTION 'duplicate'; END IF;
  PERFORM public.ibiza_comm01_unsubscribe(tok);
  IF (SELECT state FROM public.ibiza_news_subscribers WHERE id=sid)<>'unsubscribed' OR (SELECT count(*) FROM public.ibiza_news_consent_events WHERE subscriber_id=sid)<>3 THEN RAISE EXCEPTION 'consent trail'; END IF;
- w:=public.ibiza_legal01_withdraw(ref,a);IF w->>'id' IS NULL OR w->>'received_at' IS NULL OR w->>'order_ref'<>ref THEN RAISE EXCEPTION 'withdrawal'; END IF;
- IF (public.ibiza_legal01_withdraw(ref,a)->>'id')<>w->>'id' THEN RAISE EXCEPTION 'duplicate withdrawal'; END IF;
+ w:=public.ibiza_legal01_withdraw(ref,a);IF w->>'id' IS NULL OR w->>'received_at' IS NULL OR w->>'order_ref' IS DISTINCT FROM upper(btrim(ref)) THEN RAISE EXCEPTION 'withdrawal'; END IF;
+ IF (public.ibiza_legal01_withdraw(upper(ref),upper(a))->>'id') IS DISTINCT FROM (w->>'id') THEN RAISE EXCEPTION 'duplicate withdrawal'; END IF;
  IF (public.ibiza_legal01_claim_receipt((w->>'id')::uuid)->>'claimed')<>'false' THEN RAISE EXCEPTION 'unmatched address mail'; END IF;
  IF (public.ibiza_legal01_ready()->>'ready')<>'true' THEN RAISE EXCEPTION 'legal readiness'; END IF;
 END $$;
