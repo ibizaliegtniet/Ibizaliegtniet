@@ -17,7 +17,9 @@
     "SHOP_TEST_MODE": "true",
     "DOCS_TEST_ENABLED": "true",
     "LIVE_CHECKOUT_ENABLED": "false",
-    "RESEND_LIVE_ENABLED": "false"
+    "RESEND_LIVE_ENABLED": "false",
+    "FULFILLMENT02_ENABLED": "true",
+    "EBOOK_LIVE_ENABLED": "false"
   },
   "ratelimits": [
     {
