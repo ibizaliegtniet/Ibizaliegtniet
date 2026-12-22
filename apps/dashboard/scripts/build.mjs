@@ -1,8 +1,11 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync,rmSync} from 'node:fs';
 import {Script} from 'node:vm';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
-const js=read('src/app.js');new Script(js);new Script(read('src/login.js'));
+const js=read('src/app.js');const template=read('src/index.html');if(!template.includes('/*SCRIPT*/')||!template.includes('/*STYLE*/'))throw Error('Dashboard HTML placeholders ontbreken');new Script(js);new Script(read('src/login.js'));
 rmSync(new URL('dist/',root),{recursive:true,force:true});mkdirSync(new URL('dist/',root),{recursive:true});
 writeFileSync(new URL('dist/index.html',root),read('src/index.html').replace('/*STYLE*/',()=>read('src/style.css')).replace('/*SCRIPT*/',()=>js));
 for(const f of ['login.html','login.js','login.css','ibiza.webp','_headers'])copyFileSync(new URL('src/'+f,root),new URL('dist/'+f,root));
-console.log('IBIZA-AUTH01 build OK');
+mkdirSync(new URL('dist/templates/',root),{recursive:true});
+for(const f of ["bestelbevestiging.pdf", "ebooklevering.pdf", "verzendbevestiging.pdf", "retour-credit.pdf", "herroeping.pdf", "nieuwsbrief-inschrijving.pdf", "nieuwsbrief.pdf", "marketingmail.pdf", "factuur.pdf", "creditfactuur.pdf", "ebookfactuur.pdf"])copyFileSync(new URL('src/templates/'+f,root),new URL('dist/templates/'+f,root));
+if(!read('dist/index.html').includes('FINAL01 / TEMPLATES01')||!read('dist/index.html').includes('/api/templates/'))throw Error('Verouderde dashboardbuild');
+console.log('IBIZA-FINAL01 / TEMPLATES01 build OK: 11 PDF voorbeelden');

@@ -22,7 +22,8 @@
     "EBOOK_LIVE_ENABLED": "false",
     "NEWSLETTER_LIVE_ENABLED": "false",
     "LEGAL_LIVE_ENABLED": "false",
-    "GA4_ENABLED": "false"
+    "GA4_ENABLED": "false",
+    "SHOP_OPEN_TEST": "true"
   },
   "ratelimits": [
     {
