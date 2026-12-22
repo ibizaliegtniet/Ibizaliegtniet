@@ -5,7 +5,7 @@ const origin='https://testboek.nl',id='00000000-0000-4000-8000-000000000001',oth
 const env={SHOP_ORIGIN:origin,SHOP_TEST_MODE:'true',MOLLIE_TEST_API_KEY:'test_example',SUPABASE_URL:'https://testproject.supabase.co',SUPABASE_SHOP_SECRET_KEY:'sb_secret_mock',SHOP_TEST_CODE:'test-code-not-for-production',SHOP_LIMIT:{limit:async()=>({success:true})}};
 const call=(path,b,e=env,o=origin)=>worker.fetch(new Request(origin+path,{method:'POST',headers:{Origin:o,'Content-Type':'application/json'},body:JSON.stringify(b)}),e);
 let calls=[];const old=globalThis.fetch;
-test.beforeEach(()=>{calls=[];globalThis.fetch=async (url,opt)=>{calls.push(url);const body=JSON.parse(opt.body||'{}');if(url.endsWith('ibiza_shop01_create_draft'))return Response.json({order_no:'IBZ-TEST',gross_cents:1299});if(url.endsWith('ibiza_mollie01_prepare'))return Response.json({request_id:body.p_request_id,amount_cents:1299,state:'paid'});throw Error('unexpected network call')}});
+test.beforeEach(()=>{calls=[];globalThis.fetch=async (url,opt)=>{calls.push(url);const body=JSON.parse(opt.body||'{}');if(url.endsWith('ibiza_shop02_create_draft'))return Response.json({order_no:'IBZ-TEST',gross_cents:1299,shipping_cents:0});if(url.endsWith('ibiza_mollie01_prepare'))return Response.json({request_id:body.p_request_id,amount_cents:1299,state:'paid'});throw Error('unexpected network call')}});
 test.after(()=>{globalThis.fetch=old});
 async function draft(e=env){const r=await call('/api/shop/draft',{request_id:id,name:'Test',email:'test@example.invalid',code:env.SHOP_TEST_CODE,lines:[{sku:'IBIZA-EBOOK',quantity:1,unit_price_cents:1299}]},e);assert.equal(r.status,201);return (await r.json()).payment_token}
 const start=(b,e=env,o=origin)=>call('/api/shop/mollie/start',b,e,o);

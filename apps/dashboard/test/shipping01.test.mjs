@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validDocument,invoicePDF} from '../src/test-documents.mjs';
+const book={sku:'IBIZA-PAPERBACK',name:'Paperback',isbn:'9789083661506',quantity:1,unit_price_cents:1999,gross_cents:1999,net_cents:1834,vat_bps:900};
+const ebook={sku:'IBIZA-EBOOK',name:'E-book',quantity:1,unit_price_cents:1299,gross_cents:1299,net_cents:1192,vat_bps:900};
+const ship={sku:'IBIZA-SHIPPING',name:'Verzendkosten',quantity:1,unit_price_cents:495,gross_cents:495,net_cents:454,vat_bps:900};
+const p={order_id:'00000000-0000-4000-8000-000000000001',order_no:'IBZ-SHIPPINGTEST',paid_at:'2026-12-22T12:00:00Z',amount_cents:2494,physical_qty:1,lines:[book,ship],customer_name:'Test Klant',customer_email:'test@example.invalid',address:{street:'Teststraat 1',postcode:'1234 AB',city:'Teststad',country:'NL'},is_test:true};
+test('one shipping charge, invoice gross and VAT',()=>{assert.deepEqual(validDocument(p),{gross:2494,net:2288,vat:206});const pdf=atob(invoicePDF(p));assert.match(pdf,/Verzendkosten/);assert.match(pdf,/24,94/);assert.match(pdf,/2,06/);});
+test('mixed order, exactly one shipping charge; digital only free',()=>{assert.deepEqual(validDocument({...p,amount_cents:3793,lines:[book,ebook,ship]}),{gross:3793,net:3480,vat:313});assert.deepEqual(validDocument({...p,amount_cents:1299,physical_qty:0,lines:[ebook],address:null}),{gross:1299,net:1192,vat:107});});
+test('reject duplicate, mismatched and digital-only shipping',()=>{for(const bad of [{...p,lines:[book,ship,ship],amount_cents:2989},{...p,lines:[ebook,ship],amount_cents:1794,physical_qty:0},{...p,amount_cents:2493},{...p,lines:[book,{...ship,gross_cents:496,unit_price_cents:496,net_cents:455}],amount_cents:2495}])assert.throws(()=>validDocument(bad));});
+test('dashboard has an internal, clearly marked EPUB sample',()=>{const js=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');assert.match(js,/Test-e-book downloaden/);const m=js.match(/data:application\/epub\+zip;base64,([A-Za-z0-9+/=]+)/);assert.ok(m);const zip=Buffer.from(m[1],'base64');assert.equal(zip.readUInt32LE(0),0x04034b50);assert.match(zip.toString('utf8'),/application\/epub\+zip/);assert.match(zip.toString('utf8'),/geen teksten uit het boek/);});
