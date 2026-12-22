@@ -19,7 +19,10 @@
     "LIVE_CHECKOUT_ENABLED": "false",
     "RESEND_LIVE_ENABLED": "false",
     "FULFILLMENT02_ENABLED": "true",
-    "EBOOK_LIVE_ENABLED": "false"
+    "EBOOK_LIVE_ENABLED": "false",
+    "NEWSLETTER_LIVE_ENABLED": "false",
+    "LEGAL_LIVE_ENABLED": "false",
+    "GA4_ENABLED": "false"
   },
   "ratelimits": [
     {

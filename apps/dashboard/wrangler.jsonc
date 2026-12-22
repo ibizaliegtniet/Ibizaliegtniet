@@ -11,7 +11,8 @@
     "html_handling": "none"
   },
   "vars": {
-    "APP_ORIGIN": "https://dashboard.testboek.nl"
+    "APP_ORIGIN": "https://dashboard.testboek.nl",
+    "NEWSLETTER_LIVE_ENABLED": "false"
   },
   "ratelimits": [
     {
