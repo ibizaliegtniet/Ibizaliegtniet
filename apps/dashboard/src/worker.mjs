@@ -1,3 +1,4 @@
+import {queue as shipQueue,prepare as shipPrepare,makeBatch as shipBatch,confirmBatch as shipConfirm,liveEnabled} from './bulk-shipping.mjs';
 import {getDoc,ensurePDF,sendTestInvoice,createMyparcelLabel,myparcelEnabled,myparcelChecks,previewLabel,pdfBytes} from './test-documents.mjs';
 const SID='__Host-ibiza-session', INV='__Host-ibiza-invite';
 const publicFiles=new Set(['/login.js','/login.css','/ibiza.webp']);
@@ -88,7 +89,16 @@ async function documentRoute(req,e,p){
  if(!kind)return response(status(d));if(kind==='preview'){try{return new Response(pdfBytes(previewLabel(d.payload)),{headers:{...common,'Content-Type':'application/pdf','Content-Disposition':'inline; filename=PROEFLABEL-NIET-VERZENDEN.pdf'}})}catch{fail(409,'Proeflabel alleen voor één Nederlandse paperback.')}}const b=kind==='invoice'?d.invoice_pdf:d.label_state==='ready'?d.label_pdf:null;if(!b)fail(404,'Document nog niet gegenereerd.');
  return new Response(pdfBytes(b),{headers:{...common,'Content-Type':'application/pdf','Content-Disposition':`inline; filename="${kind==='invoice'?'PROEFFACTUUR':'VERZENDLABEL'}-${id}.pdf"`}});
 }
-async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(p.startsWith('/api/documents/'))return documentRoute(req,e,p);if(p.startsWith('/api/db01/'))return dbRoute(req,e,p);if(req.method==='GET'||req.method==='HEAD'){
+async function bulkShippingRoute(req,e,p){
+ if(!configured(e))fail(503,'Beheeromgeving niet ingericht.');const s=await userSession(e,cookie(req,SID));if(!s?.ready||claims(s.token).is_anonymous===true)fail(401,'Log in met wachtwoord en authenticator.');
+ const action=p.slice('/api/shipping/'.length);if(req.method==='GET'&&action==='queue'){try{return response({orders:await shipQueue(e),enabled:liveEnabled(e)});}catch{fail(503,'Verzendwerkplaats niet beschikbaar. Controleer BULKSHIP01 SQL en de server-secret.');}}
+ if(req.method!=='POST'||!['prepare','batch','confirm'].includes(action))fail(404,'Niet gevonden.');
+ if(req.headers.get('Origin')!==e.APP_ORIGIN||!req.headers.get('Content-Type')?.startsWith('application/json'))fail(403,'Ongeldige aanvraag.');
+ const raw=await req.text();if(raw.length>2048)fail(400,'Ongeldige aanvraag.');let b;try{b=JSON.parse(raw)}catch{fail(400,'Ongeldige aanvraag.');}if(!b||typeof b!=='object'||Array.isArray(b)||b.confirm!==true)fail(400,'Bevestiging ontbreekt.');
+ const key=action==='prepare'?dbId(b.id):action; if(!(await e.AUTH_LIMIT.limit({key:'bulkship-'+s.email+'-'+key})).success)fail(429,'Te veel aanvragen.');
+ try{if(action==='prepare')return response(await shipPrepare(e,key));if(action==='confirm')return response(await shipConfirm(e,dbId(b.batch)));const result=await shipBatch(e,b.ids);return new Response(result.bytes,{headers:{...common,'Content-Type':'application/pdf','Content-Disposition':'inline; filename="IBIZA-verzendlabels-A6.pdf"','X-IBIZA-Batch':result.batch}});}catch(err){if(err instanceof Failure)throw err;const msg={'shipping-disabled':'Productieverzending is nog niet vrijgegeven.','myparcel-402':'MyParcel vereist betaling. Betaal de bestaande zending en hervat; geen tweede zending.','shipping-review':'Zending in controle. Geen tweede aanvraag; controleer MyParcel.','unsupported-order':'Bestelling niet geschikt: alleen één Nederlandse paperback met geldig adres.','batch-not-ready':'Niet alle labels zijn gereed.','shipment-mismatch':'Zendinggegevens wijken af. Controleer MyParcel.','barcode-missing':'Barcode nog niet beschikbaar. Probeer later opnieuw.'};fail(409,msg[err.message]||'Verzendactie niet voltooid. Controleer de bestaande zending; er wordt niet blind opnieuw aangevraagd.');}
+}
+async function handle(req,e){const u=new URL(req.url),p=u.pathname;if(u.origin!==e.APP_ORIGIN)return response({error:'Onbekende omgeving.'},404);if(p.startsWith('/api/shipping/'))return bulkShippingRoute(req,e,p);if(p.startsWith('/api/documents/'))return documentRoute(req,e,p);if(p.startsWith('/api/db01/'))return dbRoute(req,e,p);if(req.method==='GET'||req.method==='HEAD'){
  if(publicFiles.has(p))return asset(req,e,p);
  if(loginPages.has(p))return asset(req,e,'/login.html');
  if(p==='/auth/state'){if(!configured(e))return response({state:'unconfigured'});const s=await userSession(e,cookie(req,SID));if(s)return response({state:state(s),...(s.ready?{email:s.email}:{})});const inv=await userSession(e,cookie(req,INV));return response({state:inv&&!inv.verified.length?'password':'login'})}
