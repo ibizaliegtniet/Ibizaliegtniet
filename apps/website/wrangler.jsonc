@@ -15,7 +15,9 @@
   "vars": {
     "SHOP_ORIGIN": "https://testboek.nl",
     "SHOP_TEST_MODE": "true",
-    "DOCS_TEST_ENABLED": "true"
+    "DOCS_TEST_ENABLED": "true",
+    "LIVE_CHECKOUT_ENABLED": "false",
+    "RESEND_LIVE_ENABLED": "false"
   },
   "ratelimits": [
     {
@@ -26,5 +28,10 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "*/10 * * * *"
+    ]
+  }
 }
