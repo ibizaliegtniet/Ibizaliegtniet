@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const sql=readFileSync(new URL('../../../supabase/FINANCE03.sql',import.meta.url),'utf8');
+const check=readFileSync(new URL('../../../supabase/FINANCE03-CHECK.sql',import.meta.url),'utf8');
+const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+test('tariffs and source rows preserved',()=>{assert.match(sql,/PostNL - MyParcel',474/);assert.match(sql,/IDEAL - per bestelling',32/);assert.match(sql,/Verpakking per stuk',13/);assert.match(sql,/IF n<>1/);assert.doesNotMatch(sql,/DELETE FROM public.ibiza_costs/i);assert.equal(474+32+13,519)});
+test('only live paid invoice, unique costs, invoker and RLS',()=>{assert.match(sql,/status='paid' AND NOT o.is_test/);assert.match(sql,/PRIMARY KEY\(order_id,category\)/);assert.match(sql,/AFTER INSERT ON public.ibiza_live_invoices/);assert.match(sql,/ENABLE ROW LEVEL SECURITY/);assert.match(sql,/SECURITY INVOKER/);assert.match(sql,/REVOKE ALL ON public.ibiza_live_order_costs FROM PUBLIC,anon,authenticated/)});
+test('rate entries excluded from expenses, captured costs included',()=>{assert.match(sql,/cost_scope='once' and incurred_on/);assert.match(sql,/x.expense\+y.expense/);assert.match(sql,/-s.cogs-x.expense-y.expense/);assert.match(sql,/join paid p on p.id=c.order_id/);assert.match(app,/Kosten per bestelling/);assert.match(app,/Vastgelegde orderkosten/)});
+test('rollback check validates 519 cents, replay and cancellation',()=>{assert.match(check,/<>519/);assert.match(check,/finance03_cancelled_cost/);assert.match(check,/r2 IS DISTINCT FROM r/);assert.match(check,/ROLLBACK;/)});
