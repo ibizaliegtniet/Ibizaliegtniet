@@ -1,3 +1,4 @@
+import {productionInvoicePDF} from './production-invoice.mjs';
 import {queue as shipQueue,prepare as shipPrepare,makeBatch as shipBatch,confirmBatch as shipConfirm,liveEnabled} from './bulk-shipping.mjs';
 import {getDoc,ensurePDF,sendTestInvoice,createMyparcelLabel,myparcelEnabled,myparcelChecks,previewLabel,pdfBytes} from './test-documents.mjs';
 const SID='__Host-ibiza-session', INV='__Host-ibiza-invite';
@@ -53,6 +54,7 @@ const dbInt=(v,min,max)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail(400,'Co
 const dbId=v=>{if(typeof v!=='string'||!/^\p{ASCII}{36}$/u.test(v)||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)))fail(400,'Ongeldige selectie.');return v};
 async function dbRoute(req,e,p){
  if(!configured(e))fail(503,'De beheeromgeving wordt nog ingericht.');const s=await userSession(e,cookie(req,SID));if(!s?.ready)fail(401,'Log in met wachtwoord en authenticator.');
+ if(req.method==='GET'&&p.startsWith('/api/db01/live-invoice/')){const id=dbId(p.slice('/api/db01/live-invoice/'.length));const rows=await dbCall(e,s,'ibiza_live_invoices?order_id=eq.'+id+'&select=invoice_no,issued_at,payload&limit=1');if(!Array.isArray(rows)||rows.length!==1)fail(404,'Geen definitieve factuur gevonden.');const i=rows[0];let pdf;try{pdf=productionInvoicePDF({...i.payload,invoice_no:i.invoice_no,issued_at:i.issued_at})}catch{fail(409,'Factuurgegevens ongeldig. Controleer de registratie.')}return new Response(pdfBytes(pdf),{headers:{...common,'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+i.invoice_no+'.pdf"'}});}
  if(req.method==='GET'&&p==='/api/db01/snapshot'){const days=new URL(req.url).searchParams.get('days')||'30';if(!['0','7','30'].includes(days))fail(400,'Ongeldige periode.');const data=await dbCall(e,s,'rpc/ibiza_db01_snapshot','POST',{p_days:Number(days)});if(!data||typeof data.summary!=='object'||!Array.isArray(data.orders))fail(503,'Ongeldig databaseantwoord.');const testData=await dbCall(e,s,'rpc/ibiza_stock02_snapshot','POST',{});if(!Array.isArray(testData?.payments))fail(503,'STOCK02 niet beschikbaar.');data.stock02=testData;return response(data)}
  if(req.method!=='POST'||!['/api/db01/products','/api/db01/customers','/api/db01/stock','/api/db01/drafts','/api/db01/costs'].includes(p))return response({error:'Niet gevonden.'},404);
  if(req.headers.get('Origin')!==e.APP_ORIGIN||!req.headers.get('Content-Type')?.startsWith('application/json'))fail(403,'Ongeldige aanvraag.');
