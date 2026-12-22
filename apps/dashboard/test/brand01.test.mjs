@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {invoicePDF,pdfBytes} from '../src/test-documents.mjs';
+const p={order_id:'00000000-0000-4000-8000-000000000001',order_no:'IBZ-TEST',paid_at:'2026-12-21T12:00:00Z',amount_cents:1999,physical_qty:1,lines:[{sku:'IBIZA-PAPERBACK',name:'Paperback',isbn:'9789083661506',quantity:1,unit_price_cents:1999,gross_cents:1999,net_cents:1834,vat_bps:900}],customer_name:'Test Klant',customer_email:'test@example.invalid',address:{street:'Teststraat 1',postcode:'1234 AB',city:'Teststad',country:'NL'},is_test:true};
+const wrong=/ibiza\s+ligt\s+niet/i;
+test('new invoice uses correct title and does not change totals',()=>{const pdf=Buffer.from(pdfBytes(invoicePDF(p))).toString('latin1');assert.match(pdf,/Paperback - Ibiza liegt niet/);assert.doesNotMatch(pdf,wrong);assert.match(pdf,/19,99/);assert.match(pdf,/1,65/);});
+test('legacy order title is corrected on newly generated invoice without duplication',()=>{const q=structuredClone(p);q.lines[0].name='Paperback - Ibiza ligt niet';const pdf=Buffer.from(pdfBytes(invoicePDF(q))).toString('latin1');assert.match(pdf,/Paperback - Ibiza liegt niet\)/);assert.doesNotMatch(pdf,wrong);});
+test('runtime source contains no misspelled brand literals',()=>{const base=new URL('../',import.meta.url);function scan(dir){for(const e of readdirSync(dir,{withFileTypes:true})){const f=join(dir,e.name);if(e.isDirectory())scan(f);else if(/\.(?:js|mjs|html|css|jsonc)$/.test(e.name))assert.doesNotMatch(readFileSync(f,'utf8'),wrong,f);}}scan(fileURLToPath(new URL('src/',base)));});
