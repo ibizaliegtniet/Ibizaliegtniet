@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "ibiza-website",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-21",
@@ -14,16 +14,16 @@
   },
   "vars": {
     "SHOP_ORIGIN": "https://testboek.nl",
-    "SHOP_TEST_MODE": "true",
-    "DOCS_TEST_ENABLED": "true",
-    "LIVE_CHECKOUT_ENABLED": "false",
-    "RESEND_LIVE_ENABLED": "false",
+    "SHOP_TEST_MODE": "false",
+    "DOCS_TEST_ENABLED": "false",
+    "LIVE_CHECKOUT_ENABLED": "true",
+    "RESEND_LIVE_ENABLED": "true",
     "FULFILLMENT02_ENABLED": "true",
     "EBOOK_LIVE_ENABLED": "false",
     "NEWSLETTER_LIVE_ENABLED": "false",
-    "LEGAL_LIVE_ENABLED": "false",
+    "LEGAL_LIVE_ENABLED": "true",
     "GA4_ENABLED": "false",
-    "SHOP_OPEN_TEST": "true"
+    "SHOP_OPEN_TEST": "false"
   },
   "ratelimits": [
     {
@@ -41,3 +41,4 @@
     ]
   }
 }
+
