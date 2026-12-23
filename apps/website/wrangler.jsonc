@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "ibiza-website",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-21",
@@ -16,7 +16,7 @@
     "SHOP_ORIGIN": "https://testboek.nl",
     "SHOP_TEST_MODE": "false",
     "DOCS_TEST_ENABLED": "false",
-    "LIVE_CHECKOUT_ENABLED": "true",
+    "LIVE_CHECKOUT_ENABLED": "false",
     "RESEND_LIVE_ENABLED": "true",
     "FULFILLMENT02_ENABLED": "true",
     "EBOOK_LIVE_ENABLED": "false",

@@ -7,7 +7,8 @@ export const liveEnabled=e=>e.MYPARCEL_LIVE_ENABLED==='true'&&/^[!-~]{10,512}$/.
 export function recipientFor(o){
  const a=o.shipping_address||{};if(o.physical_qty!==1||o.paperback_qty!==1||a.country!=='NL')throw Error('unsupported-order');
  const name=clean(o.customer_name),city=clean(a.city),postal=clean(a.postcode).replace(/\s/g,'').toUpperCase();
- let street=clean(a.street),number=clean(a.number),suffix=clean(a.number_suffix);
+ const structured=typeof a.street_name==='string';let street=clean(structured?a.street_name:a.street),number=clean(a.number),suffix=clean(a.number_suffix);
+ if(structured&&(!number||clean(a.street)!==street+' '+number+(suffix?' '+suffix:'')))throw Error('address-invalid');
  if(!number){const m=/^(.+?)\s+(\d{1,5})(?:\s*([A-Za-z]))?$/.exec(street);if(!m)throw Error('address-invalid');street=m[1];number=m[2];suffix=m[3]||'';}
  if(!name||name.length>100||!city||city.length>100||!street||street.length>100||!/^\d{1,5}$/.test(number)||!/^[a-zA-Z0-9-]{0,6}$/.test(suffix)||!/^\d{4}[A-Z]{2}$/.test(postal)||/[\r\n]/.test(name+city+street))throw Error('address-invalid');
  return {cc:'NL',person:name,street,number, ...(suffix?{number_suffix:suffix}:{}),postal_code:postal,city};
